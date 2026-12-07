@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Görev Defteri API'si ve Token (BTÖ-303 Ara Uygulama 7)
 
-## Getting Started
+Üyeliksiz, tek sayfalık Görev Defteri uygulaması; `Bearer` token korumalı standart REST API, dahili API Test Konsolu ve sunucu taraflı döviz kuru entegrasyonu içerir.
 
-First, run the development server:
+## 1. Supabase Kurulumu
+
+1. Supabase Dashboard üzerinden yeni bir proje oluşturun (veya mevcut projenizi kullanın).
+2. **SQL Editor** ekranında [`supabase/schema.sql`](supabase/schema.sql) dosyasının içeriğini yapıştırıp çalıştırın.
+   - `tasks` ve `app_meta` tablolarını oluşturur ve 3 hazır görevi (`Ödevi bitir`, `Kütüphaneden kitap al`, `Sunumu hazırla`) ekler.
+
+## 2. Ortam Değişkenleri (`.env.local` ve Vercel)
+
+`.env.example` dosyasını referans alarak `.env.local` dosyasını doldurun ve aynı değişkenleri Vercel **Project Settings -> Environment Variables** alanına ekleyin:
+
+- `API_KEY`: `tk_` ile başlayan, en az 24 karakterlik rastgele test anahtarı
+- `SUPABASE_URL`: Supabase Proje URL'si (`Settings -> API -> Project URL`)
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase `service_role` anahtarı (veya `SUPABASE_ANON_KEY`)
+
+## 3. Yerel Çalıştırma
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Tarayıcıda `http://localhost:3000` adresini açın.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 4. Standart API Sözleşmesi
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Tüm API yanıtları `Access-Control-Allow-Origin: *` ve standart CORS başlıklarını içerir (`OPTIONS` istekleri anahtarsız `204` döner).
 
-## Learn More
+| Yöntem ve Adres | Anahtar | Başarılı Yanıt |
+| --- | --- | --- |
+| `GET /api/ping` | Hayır | `200 {"ok": true}` |
+| `GET /api/tasks` | `Authorization: Bearer <API_KEY>` | `200 [...]` |
+| `GET /api/tasks/:id` | `Authorization: Bearer <API_KEY>` | `200 {...}` / `404` |
+| `POST /api/tasks` | `Authorization: Bearer <API_KEY>` | `201 {...}` / `400` |
+| `PUT /api/tasks/:id` | `Authorization: Bearer <API_KEY>` | `200 {...}` / `400` / `404` |
+| `DELETE /api/tasks/:id` | `Authorization: Bearer <API_KEY>` | `200 {"deleted": id}` / `404` |
+| `GET /api/kur?base=USD&target=TRY` | Hayır | `200 {"base","target","rate","updatedAt","source"}` |
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Not: `?token=...` URL parametresi güvenlik gereği reddedilir (`401`).
